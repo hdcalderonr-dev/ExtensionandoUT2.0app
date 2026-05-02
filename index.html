@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>AgroApp Inteligente</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #eef5ee;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1b5e20, #43a047);
+      color: white;
+      padding: 22px;
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    .container {
+      padding: 14px;
+    }
+
+    input {
+      width: 100%;
+      padding: 16px;
+      border-radius: 14px;
+      border: none;
+      font-size: 15px;
+      margin-top: 12px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+
+    .filters {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    select {
+      flex: 1;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      font-size: 14px;
+      background: white;
+    }
+
+    .btn {
+      width: 100%;
+      margin-top: 12px;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: #2e7d32;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    .card {
+      background: white;
+      padding: 16px;
+      margin-top: 14px;
+      border-radius: 16px;
+      box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+      cursor: pointer;
+      border-left: 6px solid #43a047;
+    }
+
+    .title {
+      font-size: 17px;
+      font-weight: bold;
+      color: #1b5e20;
+    }
+
+    .tag {
+      display: inline-block;
+      background: #e8f5e9;
+      color: #1b5e20;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      margin-top: 6px;
+      margin-right: 6px;
+    }
+
+    /* 📱 VISOR CONTENIDO */
+    #viewer {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #0f1a10;
+      z-index: 999;
+      flex-direction: column;
+    }
+
+    #viewerHeader {
+      background: #1b5e20;
+      color: white;
+      padding: 15px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    #viewerContent {
+      flex: 1;
+      padding: 10px;
+    }
+
+    /* 🧠 IA PANEL */
+    #aiViewer {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #0f1a10;
+      z-index: 1000;
+      flex-direction: column;
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      padding: 10px;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+
+    pre {
+      color: white;
+      white-space: pre-wrap;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<header>🌱 AgroApp Inteligente</header>
+
+<div class="container">
+
+  <!-- 🔍 BUSCADOR -->
+  <input id="search" placeholder="Buscar cultivo, enfermedad, plaga...">
+
+  <!-- 🔧 FILTROS -->
+  <div class="filters">
+    <select id="cultivo">
+      <option value="">Todos los cultivos</option>
+      <option value="Musáceas">Musáceas</option>
+      <option value="Café">Café</option>
+    </select>
+
+    <select id="tipo">
+      <option value="">Todos los tipos</option>
+      <option value="Video">Video</option>
+      <option value="Audio">Audio</option>
+      <option value="Texto">Texto</option>
+      <option value="Infografía">Infografía</option>
+    </select>
+  </div>
+
+  <button class="btn" onclick="filtrar()">Buscar</button>
+
+  <!-- 🧠 IA -->
+  <button class="btn" onclick="openAI()">🧠 Diagnóstico IA</button>
+
+  <div id="results"></div>
+
+</div>
+
+<!-- 📱 VISOR CONTENIDO -->
+<div id="viewer">
+  <div id="viewerHeader">
+    <div id="vTitle">Contenido</div>
+    <button onclick="closeViewer()">✖</button>
+  </div>
+  <div id="viewerContent"></div>
+</div>
+
+<!-- 🧠 IA PANEL -->
+<div id="aiViewer">
+
+  <div style="background:#1b5e20;color:white;padding:15px;display:flex;justify-content:space-between;">
+    <div>🧠 Diagnóstico IA Agrícola</div>
+    <button onclick="closeAI()">✖</button>
+  </div>
+
+  <div style="padding:10px;">
+
+    <textarea id="symptoms" placeholder="Describe los síntomas del cultivo..."></textarea>
+
+    <button class="btn" onclick="sendAI()">Analizar</button>
+
+    <div id="aiResult"></div>
+
+  </div>
+
+</div>
+
+<script>
+
+let data = [];
+
+// 📥 CARGA DATOS
+google.script.run.withSuccessHandler(function(res){
+  data = res;
+  render(data);
+}).getData();
+
+
+// 📦 LISTA
+function render(list){
+
+  let html = "";
+
+  list.forEach(item => {
+
+    html += `
+      <div class="card"
+        onclick="openItem('${item.URL}','${item.Tipo}','${item.Título}')">
+
+        <div class="title">${item.Título}</div>
+        <div>${item.Tema}</div>
+
+        <div class="tag">🌱 ${item.Cultivo}</div>
+        <div class="tag">📂 ${item.Tipo}</div>
+        <div class="tag">⭐ ${item.Calidad || "Sin calidad"}</div>
+
+      </div>
+    `;
+  });
+
+  document.getElementById("results").innerHTML = html;
+}
+
+
+// 🔍 FILTRO
+function filtrar(){
+
+  let text = document.getElementById("search").value.toLowerCase();
+  let cultivo = document.getElementById("cultivo").value;
+  let tipo = document.getElementById("tipo").value;
+
+  let filtered = data.filter(item => {
+
+    let full = (
+      item.Título + " " +
+      item.Tema + " " +
+      item.Cultivo + " " +
+      item.Categoría + " " +
+      item.Palabras_clave
+    ).toLowerCase();
+
+    return full.includes(text) &&
+      (cultivo === "" || item.Cultivo === cultivo) &&
+      (tipo === "" || item.Tipo === tipo);
+  });
+
+  render(filtered);
+}
+
+
+// 📱 VISOR CONTENIDO
+function openItem(url, tipo, titulo){
+
+  document.getElementById("viewer").style.display = "flex";
+  document.getElementById("vTitle").innerText = titulo;
+
+  let html = "";
+
+  if(tipo === "Video"){
+    html = `<iframe width="100%" height="100%" src="${url}" allowfullscreen></iframe>`;
+  }
+
+  else if(tipo === "Texto" || url.includes(".pdf")){
+    html = `<iframe width="100%" height="100%" src="${url}"></iframe>`;
+  }
+
+  else if(tipo === "Audio"){
+    html = `<audio controls style="width:100%;">
+              <source src="${url}">
+            </audio>`;
+  }
+
+  else {
+    html = `<iframe width="100%" height="100%" src="${url}"></iframe>`;
+  }
+
+  document.getElementById("viewerContent").innerHTML = html;
+}
+
+function closeViewer(){
+  document.getElementById("viewer").style.display = "none";
+  document.getElementById("viewerContent").innerHTML = "";
+}
+
+
+// 🧠 IA
+function openAI(){
+  document.getElementById("aiViewer").style.display = "flex";
+}
+
+function closeAI(){
+  document.getElementById("aiViewer").style.display = "none";
+}
+
+function sendAI(){
+
+  let text = document.getElementById("symptoms").value;
+
+  if(!text){
+    alert("Escribe los síntomas 🌱");
+    return;
+  }
+
+  document.getElementById("aiResult").innerHTML = "Analizando... 🧠";
+
+  google.script.run
+    .withSuccessHandler(function(res){
+
+      document.getElementById("aiResult").innerHTML =
+        "<pre>" + res + "</pre>";
+
+    })
+    .withFailureHandler(function(err){
+
+      document.getElementById("aiResult").innerHTML =
+        "❌ Error: " + err.message;
+
+    })
+    .analizarSintomas(text);
+}
+
+</script>
+
+</body>
+</html>
